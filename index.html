@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Biomolecules - Proteins: Collagen</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #ffffff;
+            --surface: #f8fafc;
+            --text: #000000;
+            --text-sub: rgba(0, 0, 0, 0.75);
+            --accent-good: #10b981;
+            --accent-weak: #f59e0b;
+            --accent-bad: #ef4444;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-family);
+            background-color: var(--bg);
+            color: var(--text);
+            /* Enable scrolling to ensure footer is visible on all screens */
+            min-height: 100vh;
+            overflow-y: auto; 
+        }
+
+        /* Layout Container */
+        .container {
+            width: 100%;
+            max-width: 500px;
+            /* Ensure container takes at least full viewport height */
+            min-height: 100vh;
+            /* Fallback for modern mobile browsers */
+            min-height: 100dvh; 
+            padding: 15px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            text-align: center;
+            flex-shrink: 0;
+            margin-bottom: 5px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 0;
+            font-weight: 700;
+            color: #000000;
+            line-height: 1.2;
+        }
+
+        h2 {
+            font-size: 0.8rem;
+            font-weight: 400;
+            color: var(--text-sub);
+            margin: 2px 0 0 0;
+        }
+
+        /* Visualization Area */
+        .vis-container {
+            /* Fixed height to reduce white space */
+            height: 200px;
+            width: 100%;
+            background: var(--surface);
+            border-radius: 12px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            border: 1px solid #f1f5f9;
+            flex-shrink: 0;
+            margin-bottom: 5px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .status-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: #eee;
+            z-index: 10;
+        }
+
+        .legend {
+            font-size: 0.65rem;
+            color: var(--text-sub);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            position: absolute;
+            bottom: 25px; 
+            right: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        
+        .legend-line {
+            width: 25px;
+            height: 0;
+            border-top: 3px dotted #777;
+        }
+
+        .caption {
+            position: absolute;
+            bottom: 6px;
+            left: 0;
+            width: 100%;
+            font-size: 0.7rem;
+            color: var(--text-sub);
+            text-align: center;
+            pointer-events: none;
+            background: rgba(255,255,255,0.4);
+            padding: 2px 0;
+        }
+
+        /* Interactive Controls */
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            padding: 5px 0;
+            flex-shrink: 0;
+            background: #fff;
+        }
+
+        .aa-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .slot-label {
+            font-size: 0.7rem;
+            color: var(--text-sub);
+            margin-bottom: 2px;
+        }
+
+        /* Custom Select with Arrow Symbol */
+        select {
+            width: 100%;
+            padding: 6px 16px 6px 6px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background-color: #fff;
+            font-size: 0.8rem;
+            text-align: center;
+            appearance: none; 
+            cursor: pointer;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 2px center;
+            background-size: 12px;
+        }
+        
+        /* 2D Diagram Area */
+        .structure-view {
+            width: 100%;
+            height: 45px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            position: relative;
+        }
+        
+        .structure-view svg {
+            max-width: 100%;
+            max-height: 100%;
+            overflow: visible;
+        }
+
+        /* Analysis Panel */
+        .analysis {
+            background: #fff;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            min-height: 80px;
+            flex-shrink: 0;
+            margin-top: 5px;
+        }
+        
+        /* Spacer to push footer down significantly */
+        .spacer {
+            min-height: 150px; /* Large fixed gap */
+            flex-grow: 1;      /* Takes up any remaining space */
+        }
+        
+        footer {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-sub);
+            flex-shrink: 0;
+            padding-bottom: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Biomolecules - Proteins</h1>
+        <h1>Collagen</h1>
+        <h2>Biology@RI</h2>
+    </header>
+
+    <!-- Visualization -->
+    <div class="vis-container">
+        <div id="statusBadge" class="status-badge">Stable</div>
+        <canvas id="helixCanvas"></canvas>
+        <div class="legend">
+            <div class="legend-line"></div> Hydrogen bonds
+        </div>
+        <div class="caption">A tropocollagen consisting of 3 helical polypeptides</div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <!-- Pos 1 -->
+        <div class="aa-slot">
+            <span class="slot-label">Amino Acid 1</span>
+            <select id="pos1" onchange="updateSimulation()">
+                <option value="Gly">Glycine</option>
+                <option value="Ala">Alanine</option>
+                <option value="Ser">Serine</option>
+                <option value="Trp">Tryptophan</option>
+            </select>
+            <div class="structure-view" id="svg1"></div>
+        </div>
+
+        <!-- Pos 2 -->
+        <div class="aa-slot">
+            <span class="slot-label">Amino Acid 2</span>
+            <select id="pos2" onchange="updateSimulation()">
+                <option value="Pro">Proline</option>
+                <option value="Gly">Glycine</option>
+                <option value="Lys">Lysine</option>
+            </select>
+            <div class="structure-view" id="svg2"></div>
+        </div>
+
+        <!-- Pos 3 -->
+        <div class="aa-slot">
+            <span class="slot-label">Amino Acid 3</span>
+            <select id="pos3" onchange="updateSimulation()">
+                <option value="Hyp">Hydroxyproline</option>
+                <option value="Hyl">Hydroxylysine</option>
+                <option value="Leu">Leucine</option>
+            </select>
+            <div class="structure-view" id="svg3"></div>
+        </div>
+    </div>
+
+    <!-- Scientific Feedback -->
+    <div id="analysisText" class="analysis">
+        <!-- Text injected by JS -->
+    </div>
+
+    <!-- Large Spacer -->
+    <div class="spacer"></div>
+
+    <footer>All rights reserved</footer>
+</div>
+
+<script>
+    const canvas = document.getElementById('helixCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // UI Elements
+    const sel1 = document.getElementById('pos1');
+    const sel2 = document.getElementById('pos2');
+    const sel3 = document.getElementById('pos3');
+    const textOut = document.getElementById('analysisText');
+    const badge = document.getElementById('statusBadge');
+    
+    // SVG Containers
+    const svg1 = document.getElementById('svg1');
+    const svg2 = document.getElementById('svg2');
+    const svg3 = document.getElementById('svg3');
+
+    let time = 0;
+    
+    // State
+    let stability = {
+        stericClash: 0, 
+        rigidity: 1,    
+        crossLink: 1    
+    };
+
+    // --- SVG GENERATOR FOR AMINO ACIDS ---
+    function getSVG(aa) {
+        // Base backbone path (N-C-C) - Darker grey
+        const backbone = `<path d="M5,40 L15,40 L15,25" fill="none" stroke="#64748b" stroke-width="2" />`;
+        
+        let rGroup = "";
+
+        switch(aa) {
+            case 'Gly': // Just H
+                rGroup = `<circle cx="15" cy="15" r="3" fill="#3b82f6" />`; 
+                break;
+            case 'Ala': // Methyl
+                rGroup = `<circle cx="15" cy="15" r="6" fill="#6366f1" />`;
+                break;
+            case 'Ser': // -CH2OH
+                rGroup = `<path d="M15,25 L15,10 M10,10 L20,10" stroke="#3b82f6" stroke-width="4" stroke-linecap="round"/>`;
+                break;
+            case 'Trp': 
+                // Huge ring - Darker Red
+                // Added connector line
+                rGroup = `
+                    <line x1="15" y1="25" x2="15" y2="15" stroke="#64748b" stroke-width="2" />
+                    <rect x="5" y="0" width="20" height="15" fill="#ef4444" opacity="0.9"/>
+                `; 
+                break;
+            case 'Pro': // Ring back to N
+                rGroup = `<path d="M15,25 L25,25 L25,40 L15,40" fill="none" stroke="#22c55e" stroke-width="4" />`; 
+                break;
+            case 'Lys': // Long chain
+                rGroup = `<path d="M15,25 L15,5 M15,5 L20,0" fill="none" stroke="#a855f7" stroke-width="3" />`; 
+                break;
+            case 'Hyp': // Ring with OH
+                rGroup = `<path d="M15,25 L25,25 L25,40 L15,40" fill="none" stroke="#22c55e" stroke-width="4" /><circle cx="28" cy="22" r="3" fill="#dc2626" opacity="0.8"/>`; 
+                break;
+            case 'Hyl': // Chain with OH
+                rGroup = `<path d="M15,25 L15,5" fill="none" stroke="#a855f7" stroke-width="3" /><circle cx="18" cy="15" r="3" fill="#dc2626" opacity="0.8"/>`;
+                break;
+            case 'Leu': // Branch
+                rGroup = `<path d="M15,25 L15,15 L5,5 M15,15 L25,5" fill="none" stroke="#eab308" stroke-width="3" />`; 
+                break;
+        }
+
+        return `<svg viewBox="0 0 40 50">${backbone}${rGroup}</svg>`;
+    }
+
+    function resizeCanvas() {
+        // Support Retina/High DPI
+        const parent = canvas.parentElement;
+        canvas.width = parent.clientWidth * 2; 
+        canvas.height = parent.clientHeight * 2;
+        ctx.scale(2, 2);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    // Initial resize called later
+
+    function updateSimulation() {
+        const p1 = sel1.value;
+        const p2 = sel2.value;
+        const p3 = sel3.value;
+
+        // Render SVGs
+        svg1.innerHTML = getSVG(p1);
+        svg2.innerHTML = getSVG(p2);
+        svg3.innerHTML = getSVG(p3);
+
+        // Logic Reset
+        stability = { stericClash: 0, rigidity: 1, crossLink: 1 };
+        let feedback = [];
+        let status = "Stable";
+        let color = "var(--accent-good)";
+        let bgColor = "#d1fae5";
+
+        // --- EVALUATION LOGIC ---
+
+        // 1. Check Center (Position 1)
+        if (p1 !== 'Gly') {
+            status = "Unstable";
+            stability.stericClash = 1;
+            color = "var(--accent-bad)";
+            bgColor = "#fee2e2";
+            feedback.push(`Position 1 inside helix`);
+            feedback.push(`Side chain too large`);
+            feedback.push(`Strands cannot pack tightly`);
+        } 
+        else {
+            // Position 1 is OK (Gly).
+            
+            // Check Position 2 (Rigidity)
+            let rigid = false;
+            if (p2 === 'Pro') rigid = true;
+
+            // Check Position 3 (H-Bond/Crosslink)
+            let hBond = false;
+            let covalent = false;
+            
+            if (p3 === 'Hyp') hBond = true;
+            if (p3 === 'Hyl') covalent = true; 
+
+            // Feedback Logic
+            
+            // P1
+            feedback.push("Glycine center fits");
+
+            // P2
+            if (rigid) {
+                feedback.push("Proline ring locks twist");
+            } else if (p2 === 'Gly') {
+                feedback.push("Lack of Proline rings reduces twist rigidity");
+            } else if (p2 === 'Lys') {
+                feedback.push("Lysine at pos 2 lacks Proline's twist-locking ability");
+            }
+
+            // P3 & Conclusion
+            if (rigid && hBond) {
+                feedback.push("Hydroxyproline hydrogen bonds");
+            }
+            else if (rigid && covalent) {
+                feedback.push("Hydroxylysine allows covalent cross-linking between tropocollagen");
+            }
+            else if (!rigid && hBond) {
+                status = "Weak";
+                stability.rigidity = 0.5;
+                color = "var(--accent-weak)";
+                bgColor = "#fef3c7";
+                feedback.push("Structure less stable");
+            }
+            else if (!rigid) {
+                status = "Weak";
+                stability.rigidity = 0.5;
+                color = "var(--accent-weak)";
+                bgColor = "#fef3c7";
+                feedback.push("Helix loose");
+            }
+            else if (rigid && !hBond && !covalent) {
+                status = "Weak";
+                stability.crossLink = 0;
+                color = "var(--accent-weak)";
+                bgColor = "#fef3c7";
+                feedback.push(`${p3} lacks -OH groups`);
+                feedback.push(`Cannot form strong hydrogen bonds`);
+            }
+            else {
+                status = "Weak";
+                stability.rigidity = 0.6;
+                color = "var(--accent-weak)";
+                bgColor = "#fef3c7";
+                feedback.push("Combination lacks optimal rigidity or bonding capability");
+            }
+        }
+
+        // UI Update: Join array with <br> for new lines
+        textOut.innerHTML = feedback.join("<br>");
+        badge.innerText = status;
+        badge.style.color = color;
+        badge.style.backgroundColor = bgColor;
+    }
+
+    // --- ANIMATION LOOP ---
+    function draw() {
+        const w = canvas.width / 2;
+        const h = canvas.height / 2;
+        
+        ctx.clearRect(0, 0, w, h);
+        
+        time += 0.05;
+
+        // Helix params
+        const strandCount = 3;
+        const amplitude = 20 * stability.rigidity; 
+        const frequency = 0.05; 
+        
+        // If steric clash, massive separation
+        let separation = (stability.stericClash > 0) ? 35 : 0;
+
+        ctx.lineCap = 'round';
+
+        // Draw 3 Strands
+        for (let i = 0; i < strandCount; i++) {
+            ctx.beginPath();
+            
+            const phaseOffset = (i * (Math.PI * 2) / 3);
+
+            // Distinct Blue Shades
+            const colors = ['#1e3a8a', '#3b82f6', '#93c5fd'];
+            
+            if (stability.stericClash > 0) {
+                ctx.strokeStyle = '#ef4444'; 
+                ctx.lineWidth = 4;
+                ctx.setLineDash([]);
+            } else {
+                ctx.strokeStyle = colors[i];
+                ctx.lineWidth = 5;
+                ctx.setLineDash([]);
+            }
+
+            for (let x = 0; x < w; x+=2) {
+                let y = h/2 + Math.sin(x * frequency + time + phaseOffset) * amplitude;
+                
+                if (stability.stericClash > 0) {
+                    const deviation = Math.sin(time + phaseOffset) * separation;
+                    y += deviation;
+                }
+
+                if (x===0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        // Draw "Hydrogen bonds"
+        if (stability.stericClash === 0 && stability.crossLink > 0.5) {
+            ctx.strokeStyle = '#777777'; 
+            ctx.lineWidth = 2; 
+            ctx.setLineDash([2, 5]); 
+            ctx.beginPath();
+            
+            for(let x=20; x<w; x+=30) {
+                let y1 = h/2 + Math.sin(x * frequency + time) * amplitude; 
+                let y2 = h/2 + Math.sin(x * frequency + time + (Math.PI*2/3)) * amplitude; 
+                
+                if(Math.abs(y1-y2) < amplitude * 1.5) {
+                    ctx.moveTo(x, y1);
+                    ctx.lineTo(x, y2);
+                }
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        requestAnimationFrame(draw);
+    }
+
+    // Init
+    resizeCanvas();
+    updateSimulation();
+    draw();
+
+</script>
+</body>
+</html>
